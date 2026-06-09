@@ -1,0 +1,59 @@
+<!--pages/about/about.wxml-->
+<view class="page">
+  <view class="hero">
+    <view class="logo">
+      <text class="logo-bracket">&lt;</text>
+      <text class="logo-text">NodePlay</text>
+      <text class="logo-bracket">/&gt;</text>
+    </view>
+    <view class="tagline">DATA STRUCTURES · ALGORITHMS · VISUAL</view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">// ABOUT</view>
+    <view class="section-body">
+      专为开发者打造的 LeetCode 算法可视化沙盒。
+      在这里，每一行代码都将在画布上被推演、被拆解、被看见。
+      链表翻转、指针滑动、栈帧进出——告别脑中空想，让算法"演"给你看。
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">// FEATURES</view>
+    <view class="feature-list">
+      <view class="feature-item">
+        <view class="feature-dot"></view>
+        <text>原生 Canvas 2D 高清渲染引擎</text>
+      </view>
+      <view class="feature-item">
+        <view class="feature-dot"></view>
+        <text>单步执行 / 重置 / 断点式推演</text>
+      </view>
+      <view class="feature-item">
+        <view class="feature-dot"></view>
+        <text>学术白板风 UI · 移动端友好</text>
+      </view>
+      <view class="feature-item">
+        <view class="feature-dot"></view>
+        <text>持续扩充 LeetCode 经典题库</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="spacer"></view>
+
+  <view class="github-box"
+        hover-class="github-box--active"
+        hover-stay-time="120"
+        bindtap="copyGitHub"
+        data-url="{{githubUrl}}">
+    <view class="gh-label">GitHub 项目地址</view>
+    <view class="gh-url">{{githubUrl}}</view>
+    <view class="gh-hint">点击复制 · ⭐ Star / Fork / Contribute</view>
+  </view>
+
+  <view class="footer">
+    <text>Built with ❤ for LeetCode warriors.</text>
+    <text class="footer-sub">v0.1.0 · 2026</text>
+  </view>
+</view>

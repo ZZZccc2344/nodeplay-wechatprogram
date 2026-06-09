@@ -1,0 +1,36 @@
+<!-- pages/free-demo/free-demo.wxml -->
+<view class="page">
+  <view class="top">
+    <view class="top-label">FREE DEMO · MULTI LAB</view>
+    <view class="top-title">数据结构自由实验室</view>
+    <view class="top-desc">{{hint}}</view>
+  </view>
+
+  <scroll-view class="mode-row" scroll-x="true" show-scrollbar="false">
+    <view wx:for="{{modes}}" wx:key="id" data-mode="{{item.id}}" bindtap="onModeTap" class="mode-chip {{mode === item.id ? 'active' : ''}}">{{item.name}}</view>
+  </scroll-view>
+
+  <view class="canvas-wrap" bindtouchstart="onCanvasDown" bindtouchmove="onCanvasMove" bindtouchend="onCanvasUp" bindtouchcancel="onCanvasUp">
+    <canvas type="2d" id="board" class="board"></canvas>
+  </view>
+
+  <view class="toolbar">
+    <input class="input" type="text" placeholder="链表 Append 值" value="{{input}}" bindinput="onInput" />
+    <button class="btn primary" bindtap="onPrimary">{{mode === 'list' ? 'Append' : '单步演示'}}</button>
+    <button class="btn ghost" bindtap="onSecondary">{{mode === 'list' ? 'Remove' : (mode === 'array' ? '打乱输入' : '重置本项')}}</button>
+    <button class="btn ghost" bindtap="onReset">全部重置</button>
+  </view>
+
+  <view class="console">
+    <view class="console-head">
+      <text>CONSOLE</text>
+      <text>{{logs.length}} lines</text>
+    </view>
+    <scroll-view class="console-body" scroll-y="true" scroll-top="{{scrollTop}}" scroll-into-view="{{lastLogId}}" enable-flex="true" enhanced="true" show-scrollbar="true">
+      <view wx:for="{{logs}}" wx:key="index" id="log-{{index}}" class="log-line {{item.kind}}">
+        <text class="badge">{{item.kind}}</text>
+        <text class="log-text">{{item.text}}</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>

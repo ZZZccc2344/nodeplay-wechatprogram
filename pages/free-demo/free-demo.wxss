@@ -1,0 +1,26 @@
+/* pages/free-demo/free-demo.wxss */
+.page { height: 100vh; width: 100vw; background: #F8FAFC; display: flex; flex-direction: column; overflow: hidden; color: #0F172A; }
+.top { flex-shrink: 0; padding: 24rpx 30rpx 18rpx; background: #FFFFFF; border-bottom: 1rpx solid #E2E8F0; }
+.top-label { font-size: 21rpx; color: #0284C7; letter-spacing: 3rpx; font-weight: 900; font-family: "Courier New", monospace; }
+.top-title { margin-top: 8rpx; font-size: 38rpx; font-weight: 900; }
+.top-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 1.45; color: #64748B; }
+.mode-row { flex-shrink: 0; white-space: nowrap; padding: 14rpx 20rpx; box-sizing: border-box; background: #FFFFFF; border-bottom: 1rpx solid #E2E8F0; }
+.mode-chip { display: inline-flex; margin-right: 12rpx; padding: 12rpx 24rpx; border-radius: 999rpx; background: #F1F5F9; color: #475569; font-size: 24rpx; font-weight: 800; }
+.mode-chip.active { background: #0EA5E9; color: #FFFFFF; box-shadow: 0 10rpx 24rpx rgba(14,165,233,.20); }
+.canvas-wrap { flex: 1; min-height: 0; background: #FFFFFF; border-bottom: 1rpx solid #E2E8F0; }
+.board { display: block; width: 100%; height: 100%; }
+.toolbar { flex-shrink: 0; display: flex; gap: 12rpx; padding: 14rpx 20rpx; background: #FFFFFF; border-bottom: 1rpx solid #E2E8F0; overflow-x: auto; }
+.input { width: 180rpx; flex-shrink: 0; height: 64rpx; line-height: 64rpx; padding: 0 18rpx; border-radius: 18rpx; background: #F8FAFC; border: 1rpx solid #E2E8F0; font-size: 24rpx; box-sizing: border-box; }
+.btn { margin: 0; height: 64rpx; line-height: 64rpx; padding: 0 24rpx; border-radius: 18rpx; font-size: 24rpx; font-weight: 800; white-space: nowrap; }
+.btn::after { border: none; }
+.primary { background: #0EA5E9; color: #FFFFFF; }
+.ghost { background: #F1F5F9; color: #334155; }
+.console { flex: 0 0 30vh; min-height: 260rpx; background: #0F172A; color: #E2E8F0; display: flex; flex-direction: column; overflow: hidden; }
+.console-head { flex-shrink: 0; height: 68rpx; padding: 0 24rpx; display: flex; align-items: center; justify-content: space-between; border-bottom: 1rpx solid rgba(226,232,240,.12); color: #38BDF8; font-size: 22rpx; font-weight: 900; letter-spacing: 2rpx; }
+.console-body { height: calc(30vh - 68rpx); min-height: 190rpx; padding: 12rpx 20rpx 24rpx; box-sizing: border-box; }
+.log-line { display: flex; gap: 12rpx; padding: 13rpx 0; border-bottom: 1rpx solid rgba(226,232,240,.08); }
+.badge { flex-shrink: 0; min-width: 86rpx; height: 36rpx; line-height: 36rpx; text-align: center; border-radius: 999rpx; background: #38BDF8; color: #0F172A; font-size: 19rpx; font-weight: 900; font-family: "Courier New", monospace; }
+.log-line.hit .badge { background: #34D399; }
+.log-line.warn .badge { background: #FBBF24; }
+.log-line.reset .badge { background: #F472B6; }
+.log-text { flex: 1; min-width: 0; font-size: 23rpx; line-height: 1.5; color: #CBD5E1; }

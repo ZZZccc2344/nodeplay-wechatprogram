@@ -1,0 +1,553 @@
+/** pages/sandbox/sandbox.wxss **/
+.page {
+  min-height: 100vh;
+  background: #F8FAFC;
+  color: #0F172A;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.hero {
+  padding: 26rpx 28rpx 18rpx;
+  background: #FFFFFF;
+  border-bottom: 1rpx solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.hero-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 20rpx;
+  color: #0284C7;
+  letter-spacing: 3rpx;
+  font-weight: 800;
+}
+
+.title {
+  margin-top: 8rpx;
+  font-size: 38rpx;
+  line-height: 1.2;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary {
+  margin-top: 8rpx;
+  color: #64748B;
+  font-size: 24rpx;
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.step-chip {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #0EA5E9, #0284C7);
+  color: #FFFFFF;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  box-shadow: 0 16rpx 34rpx rgba(14, 165, 233, 0.22);
+}
+
+.step-number {
+  font-size: 42rpx;
+  font-weight: 900;
+}
+
+.step-total {
+  font-size: 22rpx;
+  opacity: 0.82;
+}
+
+.progress-wrap {
+  padding: 16rpx 28rpx 14rpx;
+  background: #FFFFFF;
+}
+
+.progress-track {
+  height: 10rpx;
+  border-radius: 999rpx;
+  background: #E2E8F0;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #38BDF8, #0284C7);
+  transition: width 180ms ease;
+}
+
+.status-row {
+  margin-top: 10rpx;
+  display: flex;
+  justify-content: space-between;
+  color: #64748B;
+  font-size: 22rpx;
+}
+
+.toolbar {
+  padding: 16rpx 20rpx;
+  display: flex;
+  gap: 12rpx;
+  overflow-x: auto;
+  background: #FFFFFF;
+  border-bottom: 1rpx solid #E2E8F0;
+}
+
+.tool-btn {
+  margin: 0;
+  height: 62rpx;
+  line-height: 62rpx;
+  padding: 0 24rpx;
+  border-radius: 18rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tool-btn::after {
+  border: none;
+}
+
+.primary {
+  background: #0EA5E9;
+  color: #FFFFFF;
+  box-shadow: 0 10rpx 22rpx rgba(14, 165, 233, 0.22);
+}
+
+.ghost {
+  background: #F1F5F9;
+  color: #334155;
+}
+
+.tool-btn[disabled] {
+  opacity: 0.45;
+}
+
+.canvas-wrap {
+  position: relative;
+  height: 52vh;
+  min-height: 520rpx;
+  background: #FFFFFF;
+  border-bottom: 1rpx solid #E2E8F0;
+}
+
+.node-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.canvas-tip {
+  position: absolute;
+  left: 24rpx;
+  right: 24rpx;
+  bottom: 18rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 18rpx;
+  background: rgba(15, 23, 42, 0.72);
+  color: #FFFFFF;
+  font-size: 22rpx;
+  line-height: 1.35;
+  backdrop-filter: blur(8rpx);
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+  text-align: center;
+  background: rgba(248, 250, 252, 0.92);
+}
+
+.empty-title {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.empty-text {
+  margin-top: 14rpx;
+  color: #64748B;
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+
+.console {
+  flex: 1;
+  min-height: 260rpx;
+  background: #0F172A;
+  color: #E2E8F0;
+  display: flex;
+  flex-direction: column;
+}
+
+.console-head {
+  height: 70rpx;
+  padding: 0 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1rpx solid rgba(226, 232, 240, 0.12);
+}
+
+.console-title {
+  font-size: 22rpx;
+  letter-spacing: 4rpx;
+  font-weight: 900;
+  color: #38BDF8;
+}
+
+.console-meta {
+  font-size: 22rpx;
+  color: #94A3B8;
+  font-family: "Courier New", monospace;
+}
+
+.console-body {
+  flex: 1;
+  padding: 16rpx 20rpx 28rpx;
+  box-sizing: border-box;
+}
+
+.log-empty {
+  padding: 26rpx;
+  color: #64748B;
+  font-size: 24rpx;
+  font-family: "Courier New", monospace;
+}
+
+.log-line {
+  display: flex;
+  gap: 16rpx;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid rgba(226, 232, 240, 0.08);
+}
+
+.log-badge {
+  width: 96rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  border-radius: 999rpx;
+  text-align: center;
+  font-size: 20rpx;
+  font-family: "Courier New", monospace;
+  font-weight: 800;
+  color: #0F172A;
+  background: #38BDF8;
+  flex-shrink: 0;
+}
+
+.log-line.layout .log-badge {
+  background: #A78BFA;
+}
+
+.log-line.nav .log-badge {
+  background: #FBBF24;
+}
+
+.log-line.done .log-badge {
+  background: #34D399;
+}
+
+.log-line.reset .log-badge {
+  background: #F472B6;
+}
+
+.log-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.log-title {
+  font-size: 25rpx;
+  font-weight: 800;
+  color: #F8FAFC;
+  line-height: 1.4;
+}
+
+.log-detail {
+  margin-top: 6rpx;
+  color: #CBD5E1;
+  font-size: 23rpx;
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+.log-code {
+  margin-top: 10rpx;
+  padding: 10rpx 14rpx;
+  border-radius: 12rpx;
+  background: rgba(2, 132, 199, 0.14);
+  color: #7DD3FC;
+  font-size: 21rpx;
+  line-height: 1.45;
+  font-family: "Courier New", monospace;
+  word-break: break-all;
+}
+
+/* Console v2: 给 scroll-view 明确高度，修复部分基础库中 flex 子元素无法滚动的问题。 */
+.page {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.console {
+  flex: 0 0 35vh;
+  min-height: 300rpx;
+  max-height: 42vh;
+  overflow: hidden;
+}
+
+.console-head {
+  height: 78rpx;
+  flex-shrink: 0;
+}
+
+.console-subtitle {
+  margin-top: 4rpx;
+  font-size: 18rpx;
+  color: #64748B;
+  letter-spacing: 1rpx;
+}
+
+.latest-card {
+  margin: 14rpx 20rpx 0;
+  padding: 14rpx 16rpx;
+  border-radius: 16rpx;
+  background: rgba(14, 165, 233, 0.11);
+  border: 1rpx solid rgba(125, 211, 252, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-shrink: 0;
+}
+
+.latest-label {
+  color: #7DD3FC;
+  font-size: 18rpx;
+  font-family: "Courier New", monospace;
+  font-weight: 900;
+}
+
+.latest-title {
+  color: #F8FAFC;
+  font-size: 23rpx;
+  font-weight: 800;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.console-body {
+  flex: none;
+  height: calc(35vh - 150rpx);
+  min-height: 180rpx;
+  padding: 14rpx 20rpx 30rpx;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.log-line {
+  padding: 18rpx 0;
+}
+
+.log-section {
+  margin-top: 9rpx;
+  display: flex;
+  align-items: flex-start;
+  gap: 10rpx;
+}
+
+.log-label {
+  flex-shrink: 0;
+  min-width: 70rpx;
+  color: #7DD3FC;
+  font-family: "Courier New", monospace;
+  font-size: 18rpx;
+  font-weight: 900;
+  padding-top: 3rpx;
+}
+
+
+/* Console v3: 页面固定，画布自适应，Console 拥有明确高度和内部滚动。 */
+.hero, .progress-wrap, .toolbar { flex-shrink: 0; }
+.canvas-wrap {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+.console {
+  flex: 0 0 36vh;
+  min-height: 320rpx;
+  max-height: 46vh;
+}
+.console-body {
+  height: calc(36vh - 166rpx);
+  min-height: 190rpx;
+  overflow-y: auto;
+}
+.log-line.step .log-badge { background: #38BDF8; }
+.log-line.init .log-badge { background: #67E8F9; }
+.log-line.hit .log-badge { background: #34D399; }
+.log-line.pop .log-badge { background: #FBBF24; }
+.log-line.finish .log-badge { background: #34D399; }
+
+/* Visual fix v4: 小屏优先，核心图形不再被提示条/变量面板覆盖。 */
+.hero {
+  padding: 18rpx 24rpx 12rpx;
+}
+.title {
+  font-size: 34rpx;
+}
+.summary {
+  font-size: 22rpx;
+  -webkit-line-clamp: 1;
+}
+.step-chip {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 28rpx;
+}
+.step-number { font-size: 38rpx; }
+.progress-wrap {
+  padding: 12rpx 24rpx 10rpx;
+}
+.toolbar {
+  padding: 12rpx 18rpx;
+  gap: 10rpx;
+}
+.tool-btn {
+  height: 58rpx;
+  line-height: 58rpx;
+  padding: 0 22rpx;
+  border-radius: 16rpx;
+}
+.hint-strip,
+.state-strip {
+  white-space: nowrap;
+  background: #FFFFFF;
+  border-bottom: 1rpx solid #E2E8F0;
+  box-sizing: border-box;
+}
+.hint-strip {
+  height: 64rpx;
+  padding: 10rpx 18rpx;
+}
+.hint-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 42rpx;
+  padding: 0 18rpx;
+  margin-right: 10rpx;
+  border-radius: 999rpx;
+  background: #F1F5F9;
+  color: #475569;
+  font-size: 21rpx;
+  font-weight: 700;
+}
+.hint-pill.main {
+  max-width: 520rpx;
+  background: #ECFEFF;
+  color: #0369A1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.state-strip {
+  height: 76rpx;
+  padding: 10rpx 18rpx;
+}
+.fact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10rpx;
+  height: 54rpx;
+  padding: 0 18rpx;
+  margin-right: 12rpx;
+  border-radius: 18rpx;
+  background: #F8FAFC;
+  border: 1rpx solid #E2E8F0;
+}
+.fact-label {
+  color: #0284C7;
+  font-size: 18rpx;
+  font-family: "Courier New", monospace;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.fact-value {
+  color: #0F172A;
+  font-size: 22rpx;
+  font-weight: 800;
+}
+.fact-chip.answer { background: #DCFCE7; border-color: #86EFAC; }
+.fact-chip.queue { background: #FEF3C7; border-color: #FDE68A; }
+.fact-chip.heap { background: #F3E8FF; border-color: #DDD6FE; }
+.canvas-wrap {
+  min-height: 0;
+  flex: 1 1 auto;
+  height: auto;
+}
+.canvas-tip { display: none; }
+.console-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.console-toggle {
+  margin: 0;
+  height: 44rpx;
+  line-height: 44rpx;
+  padding: 0 18rpx;
+  border-radius: 999rpx;
+  background: rgba(56, 189, 248, 0.12);
+  color: #7DD3FC;
+  font-size: 20rpx;
+  font-weight: 800;
+}
+.console-toggle::after { border: none; }
+.console.compact {
+  flex: 0 0 25vh;
+  min-height: 220rpx;
+  max-height: 30vh;
+}
+.console.expanded {
+  flex: 0 0 48vh;
+  min-height: 420rpx;
+  max-height: 58vh;
+}
+.console.compact .latest-card {
+  margin-top: 10rpx;
+  padding: 10rpx 14rpx;
+}
+.console.compact .console-head {
+  height: 68rpx;
+}
+.console.compact .console-body {
+  height: calc(25vh - 136rpx);
+  min-height: 120rpx;
+}
+.console.expanded .console-body {
+  height: calc(48vh - 166rpx);
+  min-height: 260rpx;
+}
+.log-line.hint .log-badge { background: #C084FC; }
+.log-line.inspect .log-badge { background: #FBBF24; }

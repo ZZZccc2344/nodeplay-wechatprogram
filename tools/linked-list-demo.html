@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>NodePlay · 链表 + 自由拖拽 + 平滑箭头 演示</title>
+<style>
+  :root {
+    --bg: #F8FAFC;
+    --panel: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --muted: #64748B;
+    --accent: #0EA5E9;
+    --accent-deep: #0284C7;
+    --grid: #E2E8F0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 24px;
+  }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  .stage {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    max-width: 880px;
+  }
+  canvas {
+    display: block;
+    background: #F1F5F9;
+    border-radius: 8px;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas.dragging { cursor: grabbing; }
+  .toolbar { display: flex; gap: 8px; margin-top: 14px; }
+  button {
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent-deep);
+  }
+  button.active {
+    background: #F59E0B;
+    color: #FFFFFF;
+    border-color: #D97706;
+  }
+  button:hover { background: #F1F5F9; }
+  button.primary:hover { background: var(--accent-deep); }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  .legend .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .log {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    min-height: 18px;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <h1>NodePlay · 链表自由拖拽 + 平滑箭头</h1>
+    <canvas id="board" width="840" height="380"></canvas>
+    <div class="toolbar">
+      <button class="primary" data-action="append">Append 节点</button>
+      <button data-action="remove">Remove 尾节点</button>
+      <button data-action="reset">重置</button>
+      <button data-action="pointer-edit-mode">Edit 指针</button>
+      <button data-action="node-next-edit-mode">Edit Next</button>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#0EA5E9"></span>数据节点</span>
+      <span><span class="dot" style="background:#CBD5E1"></span>虚拟头节点 d</span>
+      <span><span class="dot" style="background:#0284C7"></span>尾节点 / 高亮</span>
+      <span><span class="dot" style="background:#F59E0B"></span>next 编辑源节点</span>
+      <span style="color:#94A3B8">拖动 · 点击两节点交换 · Edit 指针 改 pointer.target · Edit Next 改 node.next · Append/Remove</span>
+    </div>
+    <div class="log" id="log">就绪 · 点击两节点交换，或 Edit 指针 / Edit Next</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ─── 调色板 ──────────────────────────────────────────
+  const COLOR = {
+    nodeFill:    '#0EA5E9',
+    nodeFillHi:  '#0284C7',
+    nodeFillDum: '#CBD5E1',
+    nodeStroke:  '#FFFFFF',
+    text:        '#FFFFFF',
+    textDum:     '#475569',
+    edge:        '#94A3B8',
+    pointer:     '#0284C7',
+    grid:        '#E2E8F0',
+    nullMark:    '#64748B'
+  };
+  const R = 26;            // 节点半径
+  const X_STEP = 120;      // append 新节点时相对尾节点的默认 x 偏移
+
+  // 指针调色板：与原 lc92-machine.js 配色一致
+  const POINTER_COLORS = {
+    head: '#94A3B8',       // 灰：虚拟头指针（不可重定向）
+    prev: '#0EA5E9',       // 浅蓝
+    cur:  '#0284C7',       // 深蓝
+    next: '#22C55E'        // 绿
+  };
+
+  // ─── 数据模型（state = 唯一真相）────────────────────────
+  // node:    { id, label, x, y, role, highlight, selected, next }
+  // edge:    { from, to }            to === null 表示链表末尾
+  // pointer: { [name]: nodeId }
+  function freshState() {
+    return {
+      nodes: [
+        { id: 'd',  label: 'd', x: 80,  y: 200, role: 'dummy', highlight: false, selected: false, next: 'n0' },
+        { id: 'n0', label: 1,   x: 220, y: 200, role: 'data',  highlight: false, selected: false, next: 'n1' },
+        { id: 'n1', label: 2,   x: 360, y: 200, role: 'data',  highlight: false, selected: false, next: 'n2' },
+        { id: 'n2', label: 3,   x: 500, y: 200, role: 'data',  highlight: true,  selected: false, next: null  }
+      ],
+      edges: [
+        { from: 'd',  to: 'n0' },
+        { from: 'n0', to: 'n1' },
+        { from: 'n1', to: 'n2' },
+        { from: 'n2', to: null }
+      ],
+      pointers: {
+        head: { target: 'd',  color: POINTER_COLORS.head, editable: false },
+        prev: { target: 'n0', color: POINTER_COLORS.prev, editable: true  },
+        cur:  { target: 'n1', color: POINTER_COLORS.cur,  editable: true  },
+        next: { target: 'n2', color: POINTER_COLORS.next, editable: true  }
+      }
+    };
+  }
+  let state = freshState();
+
+  // ─── 渲染指令生成器（pure function）─────────────────────
+  function renderInstructions(s) {
+    const out = [];
+    // 边先画（在节点之下）——从 node.next 渲染，而非 edges[]
+    for (const n of s.nodes) {
+      if (n.next === null) {
+        out.push({ type: 'nullStub', x: n.x, y: n.y });
+      } else {
+        const target = s.nodes.find(m => m.id === n.next);
+        if (target) out.push({ type: 'arrow', x1: n.x, y1: n.y, x2: target.x, y2: target.y });
+      }
+    }
+    // 节点
+    for (const n of s.nodes) {
+      if (n.selected) {
+        out.push({ type: 'ring', x: n.x, y: n.y, r: R + 6 });
+      }
+      if (nodeNextEditMode && editingNextSource && editingNextSource.id === n.id) {
+        out.push({ type: 'ring', x: n.x, y: n.y, r: R + 10, color: '#F59E0B' });
+      }
+      out.push({
+        type: 'circle',
+        x: n.x, y: n.y, r: R,
+        fill: n.role === 'dummy' ? COLOR.nodeFillDum
+            : n.highlight      ? COLOR.nodeFillHi
+            : COLOR.nodeFill,
+        textFill: n.role === 'dummy' ? COLOR.textDum : COLOR.text,
+        label: n.label
+      });
+    }
+    // 指针：按 target 分组，同一节点的多个 chip 垂直堆叠
+    const byTarget = {};
+    for (const name in s.pointers) {
+      const t = s.pointers[name].target;
+      if (!t) continue;
+      if (!byTarget[t]) byTarget[t] = [];
+      byTarget[t].push(name);
+    }
+    for (const targetId in byTarget) {
+      const target = s.nodes.find(n => n.id === targetId);
+      if (!target) continue;
+      byTarget[targetId].forEach((name, idx) => {
+        const ptr = s.pointers[name];
+        out.push({
+          type: 'pointer',
+          x: target.x, y: target.y,
+          name, color: ptr.color,
+          stackIdx: idx,
+          editing: editingPointer === name
+        });
+      });
+    }
+    return out;
+  }
+
+  // ─── 绘制层 ─────────────────────────────────────────
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+
+  function paint() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+    for (const inst of renderInstructions(state)) {
+      switch (inst.type) {
+        case 'arrow':    drawSmoothArrow(inst.x1, inst.y1, inst.x2, inst.y2); break;
+        case 'nullStub': drawNullStub(inst.x, inst.y); break;
+        case 'ring':     drawRing(inst.x, inst.y, inst.r, inst.color); break;
+        case 'circle':   drawNode(inst.x, inst.y, inst.r, inst.fill, inst.textFill, inst.label); break;
+        case 'pointer':  drawPointer(inst.x, inst.y, inst.name, inst.stackIdx, inst.color, inst.editing); break;
+      }
+    }
+  }
+
+  function drawGrid() {
+    ctx.strokeStyle = COLOR.grid;
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= canvas.width;  x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+    for (let y = 0; y <= canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+  }
+
+  function drawNode(x, y, r, fill, textFill, label) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = COLOR.nodeStroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = textFill;
+    ctx.font = 'bold 14px -apple-system, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(label), x, y);
+  }
+
+  // 平滑箭头：quadratic bezier，控制点沿垂直方向微偏，得到柔和的曲线
+  function drawSmoothArrow(x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) return;
+    const ux = dx / len, uy = dy / len;
+
+    // 起点 / 终点落在节点边缘
+    const sx = x1 + ux * R, sy = y1 + uy * R;
+    const ex = x2 - ux * R, ey = y2 - uy * R;
+
+    // 控制点：线段中点 + 垂直方向的微小偏移（偏移量随距离自适应）
+    const perpX = -uy, perpY = ux;
+    const curveAmount = Math.min(18, len * 0.12);
+    const cpx = (sx + ex) / 2 + perpX * curveAmount;
+    const cpy = (sy + ey) / 2 + perpY * curveAmount;
+
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(cpx, cpy, ex, ey);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = COLOR.edge;
+    ctx.stroke();
+
+    // 箭头头部：切线方向 = (ex - cpx, ey - cpy)
+    const tangX = ex - cpx, tangY = ey - cpy;
+    const ang = Math.atan2(tangY, tangX);
+    const ah = 10;
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - ah * Math.cos(ang - Math.PI/6), ey - ah * Math.sin(ang - Math.PI/6));
+    ctx.lineTo(ex - ah * Math.cos(ang + Math.PI/6), ey - ah * Math.sin(ang + Math.PI/6));
+    ctx.closePath();
+    ctx.fillStyle = COLOR.edge;
+    ctx.fill();
+  }
+
+  // 链表末尾的 null 终结符：短斜杠 + "× null"
+  function drawNullStub(x, y) {
+    const sx = x + R + 4, sy = y;
+    const ex = x + R + 32, ey = y;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = COLOR.edge;
+    ctx.stroke();
+    ctx.font = 'bold 16px -apple-system, system-ui, sans-serif';
+    ctx.fillStyle = COLOR.nullMark;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('×', ex + 6, ey);
+    ctx.font = '11px -apple-system, system-ui, sans-serif';
+    ctx.fillText('null', ex + 22, ey);
+  }
+
+  // 指针胶囊：节点正上方的圆点 + 短引线。stackIdx 用于多指针堆叠
+  function drawPointer(x, y, name, stackIdx, color, editing) {
+    const px = x, py = y - R - 20 - (stackIdx || 0) * 36;
+    // 引线
+    ctx.beginPath();
+    ctx.moveTo(px, py + 14);
+    ctx.lineTo(px, y - R);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // 胶囊
+    ctx.beginPath();
+    ctx.arc(px, py, 14, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    // 编辑态：虚线外环（已选中的具体 chip，强）
+    if (editing) {
+      ctx.beginPath();
+      ctx.arc(px, py, 19, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (pointerEditMode) {
+      // pointerEditMode 开启：所有 chip 显示"待点"环（弱）
+      ctx.beginPath();
+      ctx.arc(px, py, 17, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.5;
+      ctx.setLineDash([3, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+    // 名称
+    ctx.fillStyle = COLOR.text;
+    ctx.font = 'bold 9px -apple-system, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name, px, py);
+  }
+
+  // 选中环：虚线圆，标识待交换节点；可选 color（Edit Next 源节点用橙色）
+  function drawRing(x, y, r, color) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = color || COLOR.pointer;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // ─── 命中测试 ────────────────────────────────────────
+  function hitTest(px, py) {
+    for (let i = state.nodes.length - 1; i >= 0; i--) {
+      const n = state.nodes[i];
+      const dx = px - n.x, dy = py - n.y;
+      if (dx*dx + dy*dy <= R*R) return n;
+    }
+    return null;
+  }
+
+  // 指针 chip 命中：按 target 分组，与 drawPointer 的堆叠公式一致
+  function hitTestPointer(px, py) {
+    const byTarget = {};
+    for (const name in state.pointers) {
+      const t = state.pointers[name].target;
+      if (!t) continue;
+      if (!byTarget[t]) byTarget[t] = [];
+      byTarget[t].push(name);
+    }
+    for (const targetId in byTarget) {
+      const target = state.nodes.find(n => n.id === targetId);
+      if (!target) continue;
+      const names = byTarget[targetId];
+      for (let i = 0; i < names.length; i++) {
+        const chipX = target.x;
+        const chipY = target.y - R - 20 - i * 36;
+        const dx = px - chipX, dy = py - chipY;
+        if (dx*dx + dy*dy <= 20*20) return names[i];   // 覆盖 chip 本体(14) + 外环(19)
+      }
+    }
+    return null;
+  }
+
+  // ─── 拖拽 + 点击区分（mouse + touch 合一）────────────────
+  let drag = null;
+  let downInfo = null;        // { node, mouseX, mouseY }
+  let downAt = null;          // { mouseX, mouseY }
+  const CLICK_PX = 5;         // 移动 < 5px 视为点击
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    // touchend 时 e.touches 为空，要从 changedTouches 取
+    const t = (e.touches && e.touches[0])
+            || (e.changedTouches && e.changedTouches[0])
+            || e;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+  function onDown(e) {
+    e.preventDefault();
+    const { x, y } = getPos(e);
+    const n = hitTest(x, y);
+    downAt = { x, y };                       // 总是记录，便于 chip / 空白点击
+    if (n) {
+      drag = { node: n, dx: x - n.x, dy: y - n.y };
+      downInfo = { node: n };
+      canvas.classList.add('dragging');
+    } else {
+      downInfo = null;
+    }
+  }
+  function onMove(e) {
+    if (!drag || !downAt) return;
+    e.preventDefault();
+    const { x, y } = getPos(e);
+    drag.node.x = x - drag.dx;
+    drag.node.y = y - drag.dy;
+    paint();   // ← 关键：拖动时实时重绘，边跟着变
+  }
+  function onUp(e) {
+    if (!downAt) return;                    // 不在 canvas 上的 mousedown，忽略
+    const upPos = getPos(e);
+    const moved = Math.hypot(upPos.x - downAt.x, upPos.y - downAt.y);
+    const clicked = moved < CLICK_PX;
+    if (drag) { drag = null; canvas.classList.remove('dragging'); }
+    if (clicked) handleCanvasClick(downAt.x, downAt.y);
+    downInfo = null;
+    downAt = null;
+  }
+  canvas.addEventListener('mousedown',  onDown);
+  window.addEventListener('mousemove',   onMove);
+  window.addEventListener('mouseup',     onUp);
+  canvas.addEventListener('touchstart',  onDown, { passive: false });
+  canvas.addEventListener('touchmove',   onMove, { passive: false });
+  canvas.addEventListener('touchend',    onUp);
+
+  // ─── 选中与交换（多帧平滑动画）────────────────────────
+  let swapAnim = null;          // 当前 RAF 句柄
+  let editingPointer = null;    // 正在重定向的 pointer 名（null = 不在编辑）
+  let pointerEditMode = false;  // pointer edit 模式：所有 chip 显示"待点"环
+  let nodeNextEditMode = false; // node.next 编辑模式
+  let editingNextSource = null; // 正在被编辑 next 指针的源节点
+  const SWAP_MS = 800;          // 单次交换总时长
+  function easeInOut(t) {
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  }
+  function clearSelection() {
+    state.nodes.forEach(n => n.selected = false);
+  }
+  // 点击分发：chip → node → empty
+  function handleCanvasClick(px, py) {
+    if (swapAnim) return;
+    // 1. 指针 chip
+    const chipName = hitTestPointer(px, py);
+    if (chipName) {
+      const ptr = state.pointers[chipName];
+      if (!ptr.editable) {
+        setLog(`pointer "${chipName}" 不可重定向`);
+        return;
+      }
+      if (editingPointer === chipName) {
+        editingPointer = null;
+        setLog(`取消编辑 pointer "${chipName}"`);
+      } else {
+        editingPointer = chipName;
+        setLog(`edit pointer "${chipName}" · 点击节点以重新指向`);
+      }
+      paint();
+      return;
+    }
+    // 2. 节点
+    const node = hitTest(px, py);
+    if (node) {
+      if (editingPointer) {
+        // 重定向（pointer.target = node.id）
+        const oldTarget = state.pointers[editingPointer].target;
+        state.pointers[editingPointer].target = node.id;
+        const verb = oldTarget === node.id ? '未变' : '重定向';
+        setLog(`pointer "${editingPointer}" → 节点 ${node.label}（${verb}）`);
+        editingPointer = null;
+        // 保持 pointerEditMode 开启，允许继续改其他指针
+        paint();
+        return;
+      }
+      if (pointerEditMode) {
+        // 模式已开但还没选 chip：提示
+        setLog('请先点 chip 选择要重定向的指针');
+        return;
+      }
+      // node.next 编辑模式
+      if (nodeNextEditMode) {
+        if (editingNextSource === null) {
+          editingNextSource = node;
+          setLog(`edit next · 选择 "${node.label}" 的 next 指向目标节点`);
+          paint();
+        } else {
+          if (editingNextSource.id === node.id) {
+            setLog('取消 next 编辑（源节点 = 目标节点）');
+            editingNextSource = null;
+          } else {
+            const oldNext = editingNextSource.next;
+            editingNextSource.next = node.id;
+            // 同步 edges[]（保持向后兼容）
+            const edgeFromSrc = state.edges.find(e => e.from === editingNextSource.id);
+            if (edgeFromSrc) edgeFromSrc.to = node.id;
+            const label = editingNextSource.label;
+            const targetLabel = node.label;
+            setLog(`node "${label}".next → "${targetLabel}"（原 next: ${oldNext === null ? 'null' : oldNext}）`);
+            editingNextSource = null;
+          }
+          paint();
+        }
+        return;
+      }
+      // 选中/交换
+      const selected = state.nodes.filter(n => n.selected);
+      if (selected.length === 0) {
+        node.selected = true;
+        setLog(`select 节点 ${node.label} · 再点一个节点开始交换`);
+        paint();
+      } else if (selected.length === 1) {
+        const a = selected[0];
+        if (a.id === node.id) {
+          a.selected = false;
+          setLog('取消选择');
+          paint();
+        } else {
+          a.selected = false;
+          node.selected = false;
+          startSwap(a, node);
+        }
+      }
+      return;
+    }
+    // 3. 空白：取消编辑 / 退模式
+    if (editingNextSource) {
+      editingNextSource = null;
+      setLog('取消 next 编辑');
+      paint();
+    } else if (editingPointer) {
+      editingPointer = null;
+      setLog('取消 pointer 编辑');
+      paint();
+    } else if (pointerEditMode) {
+      setPointerEditMode(false);
+    } else if (nodeNextEditMode) {
+      setNodeNextEditMode(false);
+    }
+  }
+  function startSwap(a, b) {
+    const startA = { x: a.x, y: a.y };
+    const startB = { x: b.x, y: b.y };
+    const t0 = performance.now();
+    setLog(`swap 节点 ${a.label} ↔ ${b.label} · ${SWAP_MS}ms 动画 · 多帧插值`);
+    function step(now) {
+      const t = Math.min(1, (now - t0) / SWAP_MS);
+      const e = easeInOut(t);
+      a.x = startA.x + (startB.x - startA.x) * e;
+      a.y = startA.y + (startB.y - startA.y) * e;
+      b.x = startB.x + (startA.x - startB.x) * e;
+      b.y = startB.y + (startA.y - startB.y) * e;
+      paint();
+      if (t < 1) {
+        swapAnim = requestAnimationFrame(step);
+      } else {
+        swapAnim = null;
+        setLog(`swap 完成 · 节点 ${a.label} 与 ${b.label} 已交换位置`);
+      }
+    }
+    swapAnim = requestAnimationFrame(step);
+  }
+
+  // ─── 链表操作（append / remove / reset）─────────────────
+  const logEl = document.getElementById('log');
+  const setLog = (msg) => { logEl.textContent = '> ' + msg; };
+
+  function dataNodes() { return state.nodes.filter(n => n.role === 'data'); }
+
+  function appendNode() {
+    if (dataNodes().length >= 7) { setLog('节点上限 7 个（演示）'); return; }
+    const datas = dataNodes();
+    const tail = datas[datas.length - 1];
+    const tailEdge = state.edges.find(e => e.from === tail.id);
+    if (!tailEdge) return;
+
+    // 新节点默认放在尾节点右侧
+    const newId = 'n' + (state.nodes.length - 1);  // 跳过 dummy
+    const newLabel = datas.length + 1;
+    const newNode = {
+      id: newId, label: newLabel,
+      x: tail.x + X_STEP, y: tail.y,
+      role: 'data', highlight: true, next: null
+    };
+    state.nodes.push(newNode);
+    tail.next = newId;                  // 旧尾节点 → 新节点（node.next 主字段）
+    tailEdge.to = newId;                // edges[] 保持同步
+    state.edges.push({ from: newId, to: null });  // 新节点 → null
+    tail.highlight = false;
+    setLog(`append → 节点 ${newLabel} 加入链表尾部`);
+    paint();
+  }
+
+  function removeNode() {
+    const datas = dataNodes();
+    if (datas.length === 0) { setLog('链表为空'); return; }
+    if (datas.length === 1) { setLog('至少保留 1 个数据节点'); return; }
+    const tail = datas[datas.length - 1];
+    const newTail = datas[datas.length - 2];
+
+    // 新尾节点的 next 改为 null（node.next 主字段）
+    newTail.next = null;
+    // 新尾节点的边：to 从 tail 改为 null
+    const newTailEdge = state.edges.find(e => e.from === newTail.id);
+    if (newTailEdge) newTailEdge.to = null;
+    // 移除旧尾节点 + 它的边
+    state.nodes = state.nodes.filter(n => n.id !== tail.id);
+    state.edges = state.edges.filter(e => e.from !== tail.id);
+    // 修复悬挂指针：凡 target 指向被删节点的，重定向到新尾
+    for (const name in state.pointers) {
+      if (state.pointers[name].target === tail.id) {
+        state.pointers[name].target = newTail.id;
+      }
+    }
+    newTail.highlight = true;
+    setLog(`remove → 节点 ${tail.label} 移除，新尾节点 ${newTail.label}`);
+    paint();
+  }
+
+  function reset() {
+    if (swapAnim) { cancelAnimationFrame(swapAnim); swapAnim = null; }
+    if (pointerEditMode) setPointerEditMode(false);
+    if (nodeNextEditMode) setNodeNextEditMode(false);
+    editingPointer = null;
+    editingNextSource = null;
+    state = freshState();
+    setLog('已重置');
+    paint();
+  }
+
+  // ─── Pointer Edit 模式切换 ─────────────────────────────
+  const pointerEditModeBtn = document.querySelector('button[data-action="pointer-edit-mode"]');
+  function setPointerEditMode(on) {
+    pointerEditMode = on;
+    if (!on) editingPointer = null;        // 退模式时一并清掉 editingPointer
+    if (on) state.nodes.forEach(n => n.selected = false);  // 清掉 swap 残留
+    if (on) {
+      pointerEditModeBtn.classList.add('active');
+      setLog('pointer edit 模式已开 · 点 chip 选择要重定向的指针');
+    } else {
+      pointerEditModeBtn.classList.remove('active');
+      setLog('退出 pointer edit 模式');
+    }
+    paint();
+  }
+  pointerEditModeBtn.addEventListener('click', () => setPointerEditMode(!pointerEditMode));
+
+  const nodeNextEditModeBtn = document.querySelector('button[data-action="node-next-edit-mode"]');
+  function setNodeNextEditMode(on) {
+    nodeNextEditMode = on;
+    if (!on) editingNextSource = null;
+    if (on) state.nodes.forEach(n => n.selected = false);
+    if (on) {
+      if (pointerEditMode) setPointerEditMode(false);
+      nodeNextEditModeBtn.classList.add('active');
+      setLog('node.next edit 模式已开 · 点节点选源 → 点目标设 next');
+    } else {
+      nodeNextEditModeBtn.classList.remove('active');
+      setLog('退出 node.next edit 模式');
+    }
+    paint();
+  }
+  nodeNextEditModeBtn.addEventListener('click', () => setNodeNextEditMode(!nodeNextEditMode));
+
+  // ─── 按钮事件绑定 ─────────────────────────────────────
+  document.querySelectorAll('button[data-action]').forEach(btn => {
+    if (btn === pointerEditModeBtn || btn === nodeNextEditModeBtn) return;   // 上面已单独绑定
+    btn.addEventListener('click', () => {
+      const a = btn.dataset.action;
+      if (a === 'append') appendNode();
+      else if (a === 'remove') removeNode();
+      else if (a === 'reset') reset();
+    });
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

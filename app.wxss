@@ -1,0 +1,26 @@
+/**app.wxss**/
+/*
+ * NodePlay 全局样式
+ * 主题色规范：D:\wechatprogram\.plans\nodeplay\docs\invariants.md INV-1
+ *   #F8FAFC  页面背景
+ *   #FFFFFF  卡片/控制台背景
+ *   #0EA5E9  主强调（sky-500）
+ *   #0284C7  关键状态/主按钮（sky-600）
+ *   #334155  主文字（slate-700）
+ *   #64748B  次要文字（slate-500）
+ *   #F1F5F9  控制台/二级背景（slate-100）
+ *   #E2E8F0  分隔线（slate-200）
+ *   #E0F2FE  浅蓝高亮
+ *   #0F766E  控制台日志（teal-700）
+ *   #94A3B8  弱化文字（slate-400）
+ * 注意：WXS/WXSS 不支持 CSS 变量，所有页面 wxss 直接写 hex。
+ */
+.container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 200rpx 0;
+  box-sizing: border-box;
+}

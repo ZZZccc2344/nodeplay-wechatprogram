@@ -1,0 +1,65 @@
+<!-- pages/detail/detail.wxml -->
+<view class="detail-page" wx:if="{{problem}}">
+  <view class="hero">
+    <view class="hero-top">
+      <text class="difficulty diff-{{problem.difficulty}}">{{problem.difficulty}}</text>
+      <text class="category">{{problem.categoryName}}</text>
+      <text class="sandbox-chip" wx:if="{{problem.hasSandbox}}">Sandbox 已开放</text>
+      <text class="plan-chip" wx:else>Sandbox 规划中</text>
+    </view>
+    <view class="hero-title">{{problem.id}} · {{problem.title}}</view>
+    <view class="tag-row">
+      <text wx:for="{{problem.tags}}" wx:key="*this" class="tag">{{item}}</text>
+    </view>
+    <text class="hero-desc">{{problem.description}}</text>
+  </view>
+
+  <view class="card focus-card">
+    <view class="card-title">框架模板：{{problem.frameworkName}}</view>
+    <text class="explain-text">{{problem.framework}}</text>
+  </view>
+
+  <view class="card">
+    <view class="card-title">参考代码 / 待实现骨架</view>
+    <scroll-view class="code-scroll" scroll-x enhanced show-scrollbar="{{true}}">
+      <view class="code-block"><text>{{problem.sourceCode}}</text></view>
+    </scroll-view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">输入输出示例</view>
+    <view class="io-row">
+      <view class="io-item"><text class="io-label">输入：</text><text class="io-value">{{problem.inputExample}}</text></view>
+      <view class="io-item"><text class="io-label">输出：</text><text class="io-value">{{problem.outputExample}}</text></view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">复杂度关注点</view>
+    <text class="explain-text">{{problem.complexity}}</text>
+  </view>
+
+  <view class="card console-card">
+    <view class="card-title">Console 可读性设计</view>
+    <text class="explain-text">{{problem.consoleGuide}}</text>
+  </view>
+
+  <view class="card" wx:if="{{problem.explain}}">
+    <view class="card-title">推演说明</view>
+    <text class="explain-text">{{problem.explain}}</text>
+  </view>
+
+  <view style="height: 150rpx;"></view>
+</view>
+
+<view class="detail-page" wx:else>
+  <view class="card empty-card">
+    <text class="empty-text">题目数据未找到</text>
+  </view>
+</view>
+
+<view class="footer" wx:if="{{problem}}">
+  <view class="btn-sandbox {{hasSandbox ? '' : 'btn-disabled'}}" bindtap="onEnterSandbox">
+    {{hasSandbox ? '进入沙盒推演 ▸' : 'Sandbox 正在规划中'}}
+  </view>
+</view>

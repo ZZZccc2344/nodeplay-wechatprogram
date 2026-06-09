@@ -1,0 +1,23 @@
+/* pages/roadmap/roadmap.wxss */
+.page { height: 100vh; background: #F8FAFC; display: flex; flex-direction: column; color: #0F172A; }
+.hero { padding: 36rpx 32rpx 26rpx; background: #FFFFFF; border-bottom: 1rpx solid #E2E8F0; }
+.eyebrow { color: #0284C7; font-size: 21rpx; font-weight: 900; letter-spacing: 3rpx; }
+.title { margin-top: 10rpx; font-size: 44rpx; font-weight: 900; }
+.subtitle { margin-top: 12rpx; color: #64748B; font-size: 25rpx; line-height: 1.5; }
+.route-list { flex: 1; padding: 24rpx 28rpx 44rpx; box-sizing: border-box; }
+.route-card { background: #FFFFFF; border-radius: 22rpx; padding: 30rpx 26rpx; margin-bottom: 24rpx; border: 1rpx solid #E2E8F0; border-left: 5rpx solid #0EA5E9; box-shadow: 0 2rpx 12rpx rgba(14, 165, 233, 0.06); }
+.route-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18rpx; }
+.route-title { font-size: 32rpx; font-weight: 900; color: #0F172A; }
+.route-level { margin-top: 8rpx; color: #0284C7; font-size: 22rpx; font-weight: 800; }
+.route-count { flex-shrink: 0; padding: 8rpx 14rpx; border-radius: 999rpx; background: #E0F2FE; color: #0369A1; font-size: 21rpx; font-weight: 900; }
+.route-goal { margin-top: 18rpx; color: #475569; font-size: 25rpx; line-height: 1.55; }
+.problem-list { margin-top: 20rpx; display: flex; flex-direction: column; gap: 12rpx; }
+.problem-pill { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 18rpx 18rpx; border-radius: 16rpx; background: #F8FAFC; border: 1rpx solid #E2E8F0; }
+.problem-pill:active { background: #F0F9FF; transform: scale(0.99); }
+.pill-main { min-width: 0; display: flex; align-items: center; gap: 12rpx; }
+.pill-id { flex-shrink: 0; color: #0284C7; font-family: "Courier New", monospace; font-size: 22rpx; font-weight: 900; }
+.pill-title { color: #334155; font-size: 25rpx; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill-status { flex-shrink: 0; padding: 6rpx 12rpx; border-radius: 999rpx; font-size: 19rpx; font-weight: 900; }
+.status-ready { color: #0369A1; background: #E0F2FE; }
+.status-plan { color: #475569; background: #E2E8F0; }
+.footer-tip { text-align: center; color: #94A3B8; font-size: 22rpx; padding: 28rpx 0; letter-spacing: 2rpx; font-family: "Courier New", monospace; }

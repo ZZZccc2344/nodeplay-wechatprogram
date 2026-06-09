@@ -1,0 +1,40 @@
+<!-- pages/roadmap/roadmap.wxml -->
+<view class="page">
+  <view class="hero">
+    <view class="eyebrow">ROADMAP · FRAMEWORK FIRST</view>
+    <view class="title">按专题路线学习</view>
+    <view class="subtitle">从题目列表升级为“框架模板 + 可视化推演 + Console 解释”的学习路径。</view>
+  </view>
+
+  <scroll-view class="route-list" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="route-card" wx:for="{{routes}}" wx:key="id">
+      <view class="route-head">
+        <view>
+          <view class="route-title">{{item.title}}</view>
+          <view class="route-level">{{item.level}}</view>
+        </view>
+        <view class="route-count">{{item.problems.length}} 题</view>
+      </view>
+      <view class="route-goal">{{item.goal}}</view>
+
+      <view class="problem-list">
+        <view class="problem-pill"
+              wx:for="{{item.problems}}"
+              wx:for-item="prob"
+              wx:key="id"
+              data-id="{{prob.id}}"
+              data-title="{{prob.title}}"
+              bindtap="onProblemTap">
+          <view class="pill-main">
+            <text class="pill-id">{{prob.id}}</text>
+            <text class="pill-title">{{prob.title}}</text>
+          </view>
+          <view class="pill-status {{prob.hasSandbox ? 'status-ready' : 'status-plan'}}">
+            {{prob.hasSandbox ? 'Sandbox' : '详情'}}
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="footer-tip">— 先学框架，再做题目 —</view>
+  </scroll-view>
+</view>

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>NodePlay · 栈（Stack）自由演示</title>
+<style>
+  :root {
+    --bg: #F8FAFC;
+    --panel: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --muted: #64748B;
+    --accent: #0EA5E9;
+    --accent-deep: #0284C7;
+    --grid: #E2E8F0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 24px;
+  }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  .stage {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    max-width: 540px;
+  }
+  canvas {
+    display: block;
+    background: #F1F5F9;
+    border-radius: 8px;
+  }
+  .toolbar { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  input[type="text"] {
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: var(--text);
+    font-family: inherit;
+    width: 110px;
+  }
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+  }
+  button {
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent-deep);
+  }
+  button.active {
+    background: #F59E0B;
+    color: #FFFFFF;
+    border-color: #D97706;
+  }
+  button:hover { background: #F1F5F9; }
+  button.primary:hover { background: var(--accent-deep); }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  .legend .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .log {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    min-height: 18px;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <h1>NodePlay · 栈（Stack）自由演示</h1>
+    <canvas id="board" width="460" height="600"></canvas>
+    <div class="toolbar">
+      <input id="value-input" type="text" placeholder="值 (留空自增)" />
+      <button class="primary" data-action="push">Push 入栈</button>
+      <button data-action="pop">Pop 出栈</button>
+      <button data-action="peek">Peek 栈顶</button>
+      <button data-action="reset">重置</button>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#0EA5E9"></span>数据元素</span>
+      <span><span class="dot" style="background:#0284C7"></span>栈顶 TOP</span>
+      <span style="color:#94A3B8">Push 入栈 · Pop 出栈 · Peek 查看栈顶 · 上限 7 · 重置清空</span>
+    </div>
+    <div class="log" id="log">就绪 · 输入值后 Push，或留空自增 (1, 2, 3…)</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ─── 调色板（与 linked-list-demo.html 一致）──────────
+  const COLOR = {
+    nodeFill:    '#0EA5E9',
+    nodeFillHi:  '#0284C7',
+    nodeStroke:  '#FFFFFF',
+    text:        '#FFFFFF',
+    edge:        '#94A3B8',
+    grid:        '#E2E8F0',
+    textMuted:   '#94A3B8',
+    badgeFill:   '#FFFFFF'
+  };
+  const R = 26;
+  const CANVAS_W = 460;
+  const CANVAS_H = 600;
+  const CX = CANVAS_W / 2;
+  const BOTTOM_Y = 480;        // 最底槽位 y 坐标
+  const ITEM_STEP = 60;        // 相邻槽位垂直距离 (2R + 8 gap)
+  const MAX_ITEMS = 7;
+  const PUSH_MS = 400;
+  const POP_MS = 400;
+  const PEEK_PERIOD = 200;
+  const PEEK_CYCLES = 2;
+
+  // ─── 状态 ─────────────────────────────────────
+  // item:    { id, label, x, y, highlight }
+  // items:   从底到顶排列
+  function freshState() {
+    return {
+      items: [],
+      topId: null,
+      pushAnim: null,    // RAF 句柄
+      popping: null,     // { item, t0, fromY, toY, ms }
+      popAnim: null,     // RAF 句柄
+      peekAnim: null     // RAF 句柄
+    };
+  }
+  let state = freshState();
+
+  // ─── 槽位 y 坐标：i=0 是栈底 ─────────────────────
+  function slotY(i) {
+    return BOTTOM_Y - i * ITEM_STEP;
+  }
+  function topSlotY() {
+    return slotY(state.items.length - 1);
+  }
+
+  // ─── 渲染指令（pure function）───────────────────
+  function renderInstructions(s) {
+    const out = [];
+    // 1) 数据元素（栈内 + 正在 pop 飞出的）
+    for (const it of s.items) {
+      out.push({
+        type: 'circle',
+        x: it.x, y: it.y, r: R,
+        fill: it.highlight ? COLOR.nodeFillHi : COLOR.nodeFill,
+        textFill: COLOR.text,
+        label: it.label
+      });
+    }
+    if (s.popping) {
+      out.push({
+        type: 'circle',
+        x: s.popping.item.x, y: s.popping.item.y, r: R,
+        fill: COLOR.nodeFill,
+        textFill: COLOR.text,
+        label: s.popping.item.label
+      });
+    }
+    // 2) TOP 指示器：栈非空时画在栈顶之上
+    if (s.items.length > 0) {
+      const top = s.items[s.items.length - 1];
+      out.push({ type: 'topIndicator', x: top.x, y: top.y });
+    }
+    return out;
+  }
+
+  // ─── 绘制层 ─────────────────────────────────────
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+
+  function paint() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+    drawSizeBadge(state.items.length);
+    drawContainer();
+    for (const inst of renderInstructions(state)) {
+      switch (inst.type) {
+        case 'circle':       drawNode(inst.x, inst.y, inst.r, inst.fill, inst.textFill, inst.label); break;
+        case 'topIndicator': drawTopIndicator(inst.x, inst.y); break;
+      }
+    }
+  }
+
+  function drawGrid() {
+    ctx.strokeStyle = COLOR.grid;
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= canvas.width;  x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+    for (let y = 0; y <= canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+  }
+
+  function drawNode(x, y, r, fill, textFill, label) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = COLOR.nodeStroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = textFill;
+    ctx.font = 'bold 14px -apple-system, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(label), x, y);
+  }
+
+  // 栈顶指示器：向下箭头 + "TOP" 文字标签
+  function drawTopIndicator(x, y) {
+    const tipY = y - R - 8;
+    const tailY = tipY - 32;
+    // 竖线
+    ctx.beginPath();
+    ctx.moveTo(x, tailY);
+    ctx.lineTo(x, tipY);
+    ctx.strokeStyle = COLOR.nodeFillHi;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    // 箭头三角（朝下）
+    const ah = 9;
+    ctx.beginPath();
+    ctx.moveTo(x - ah, tipY - ah);
+    ctx.lineTo(x + ah, tipY - ah);
+    ctx.lineTo(x, tipY);
+    ctx.closePath();
+    ctx.fillStyle = COLOR.nodeFillHi;
+    ctx.fill();
+    // TOP 文字
+    ctx.font = 'bold 11px -apple-system, system-ui, sans-serif';
+    ctx.fillStyle = COLOR.nodeFillHi;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TOP', x, tailY - 12);
+  }
+
+  // 容器：U 形实线凹槽（顶部向内的唇口）。始终绘制，无论栈空/满。
+  function drawContainer() {
+    const halfW = 38;            // 半宽，R+12 给元素留 12px 边距
+    const topY = 90;             // 容器顶部 y（topmost 节点 y=120-R=94，上方 4px）
+    const bottomY = 510;         // 容器底部 y（bottommost 节点 y=480+R=506，下方 4px）
+    const lipDepth = 10;         // 唇口向内延伸距离
+    const cornerR = 6;           // 底部圆角
+
+    ctx.strokeStyle = COLOR.edge;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // U 形主体（左壁 + 底 + 右壁，顶部开口）
+    ctx.beginPath();
+    ctx.moveTo(CX - halfW, topY);
+    ctx.lineTo(CX - halfW, bottomY - cornerR);
+    ctx.arcTo(CX - halfW, bottomY, CX - halfW + cornerR, bottomY, cornerR);
+    ctx.lineTo(CX + halfW - cornerR, bottomY);
+    ctx.arcTo(CX + halfW, bottomY, CX + halfW, bottomY - cornerR, cornerR);
+    ctx.lineTo(CX + halfW, topY);
+    ctx.stroke();
+
+    // 顶部唇口（向内的小折角，形成"凹槽"感）
+    ctx.beginPath();
+    ctx.moveTo(CX - halfW, topY);
+    ctx.lineTo(CX - halfW + lipDepth, topY);
+    ctx.moveTo(CX + halfW, topY);
+    ctx.lineTo(CX + halfW - lipDepth, topY);
+    ctx.stroke();
+  }
+
+  // size 角标：右上角白底胶囊
+  function drawSizeBadge(n) {
+    const text = `size: ${n} / ${MAX_ITEMS}`;
+    ctx.font = 'bold 11px -apple-system, system-ui, sans-serif';
+    const padX = 10, padY = 5;
+    const textW = ctx.measureText(text).width;
+    const w = textW + padX * 2;
+    const h = 22;
+    const x = canvas.width - w - 12;
+    const y = 12;
+    ctx.fillStyle = COLOR.badgeFill;
+    ctx.strokeStyle = COLOR.edge;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = COLOR.textMuted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + w / 2, y + h / 2);
+  }
+
+  // ─── 缓动 ─────────────────────────────────────
+  function easeInOut(t) {
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  }
+
+  // ─── 操作：Push / Pop / Peek / Reset ─────────────
+  const logEl = document.getElementById('log');
+  const inputEl = document.getElementById('value-input');
+  const setLog = (msg) => { logEl.textContent = '> ' + msg; };
+
+  // 自增：数字则 +1；大写字母则下一字母；小写同理；其它加撇号
+  function nextValue() {
+    if (state.items.length === 0) return 1;
+    const top = state.items[state.items.length - 1];
+    const n = Number(top.label);
+    if (Number.isFinite(n) && String(n) === String(top.label).trim()) return n + 1;
+    const c = top.label.charCodeAt(0);
+    if (c >= 65 && c < 90)  return String.fromCharCode(c + 1);   // A..Y → 下一
+    if (c >= 97 && c < 122) return String.fromCharCode(c + 1);   // a..y → 下一
+    return top.label + "'";
+  }
+
+  function push() {
+    if (state.pushAnim || state.popAnim || state.peekAnim) return;
+    if (state.items.length >= MAX_ITEMS) {
+      setLog(`栈满（上限 ${MAX_ITEMS}）`);
+      return;
+    }
+    const raw = inputEl.value.trim();
+    const label = raw === '' ? nextValue() : raw;
+    inputEl.value = '';
+    const newItem = {
+      id: 's' + Date.now(),
+      label,
+      x: CX,
+      y: -50,             // 从画布上方滑入
+      highlight: true
+    };
+    state.items.push(newItem);
+    state.topId = newItem.id;
+    const targetY = topSlotY();
+    const t0 = performance.now();
+    state.pushAnim = requestAnimationFrame(function step(now) {
+      const t = Math.min(1, (now - t0) / PUSH_MS);
+      const e = easeInOut(t);
+      newItem.y = -50 + (targetY - (-50)) * e;
+      paint();
+      if (t < 1) {
+        state.pushAnim = requestAnimationFrame(step);
+      } else {
+        state.pushAnim = null;
+      }
+    });
+    setLog(`push ${label} → 栈顶 (size ${state.items.length})`);
+  }
+
+  function pop() {
+    if (state.pushAnim || state.popAnim || state.peekAnim) return;
+    if (state.items.length === 0) {
+      setLog('栈空，无法 pop');
+      return;
+    }
+    const top = state.items.pop();
+    state.topId = state.items.length > 0 ? state.items[state.items.length - 1].id : null;
+    state.popping = { item: top, t0: performance.now(), fromY: top.y, toY: -50, ms: POP_MS };
+    setLog(`pop ${top.label} ← 栈顶 (剩余 ${state.items.length})`);
+    if (!state.popAnim) {
+      state.popAnim = requestAnimationFrame(popStep);
+    }
+  }
+
+  function popStep(now) {
+    const p = state.popping;
+    if (!p) { state.popAnim = null; return; }
+    const t = Math.min(1, (now - p.t0) / p.ms);
+    const e = easeInOut(t);
+    p.item.y = p.fromY + (p.toY - p.fromY) * e;
+    paint();
+    if (t < 1) {
+      state.popAnim = requestAnimationFrame(popStep);
+    } else {
+      state.popping = null;
+      state.popAnim = null;
+      paint();
+    }
+  }
+
+  function peek() {
+    if (state.pushAnim || state.popAnim) return;
+    if (state.items.length === 0) {
+      setLog('栈空，无栈顶');
+      return;
+    }
+    const top = state.items[state.items.length - 1];
+    setLog(`peek → 栈顶 = ${top.label} (size ${state.items.length})`);
+    if (state.peekAnim) cancelAnimationFrame(state.peekAnim);
+    const t0 = performance.now();
+    const totalMs = PEEK_PERIOD * PEEK_CYCLES;
+    function step(now) {
+      const elapsed = now - t0;
+      const phase = Math.floor(elapsed / (PEEK_PERIOD / 2)) % 2;
+      top.highlight = phase === 0;
+      paint();
+      if (elapsed < totalMs) {
+        state.peekAnim = requestAnimationFrame(step);
+      } else {
+        top.highlight = false;
+        state.peekAnim = null;
+        paint();
+      }
+    }
+    state.peekAnim = requestAnimationFrame(step);
+  }
+
+  function reset() {
+    if (state.pushAnim)  { cancelAnimationFrame(state.pushAnim);  state.pushAnim = null; }
+    if (state.popAnim)   { cancelAnimationFrame(state.popAnim);   state.popAnim = null; }
+    if (state.peekAnim)  { cancelAnimationFrame(state.peekAnim);  state.peekAnim = null; }
+    state = freshState();
+    inputEl.value = '';
+    setLog('已重置');
+    paint();
+  }
+
+  // ─── 事件绑定 ─────────────────────────────────
+  document.querySelectorAll('button[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const a = btn.dataset.action;
+      if (a === 'push')  push();
+      else if (a === 'pop')   pop();
+      else if (a === 'peek')  peek();
+      else if (a === 'reset') reset();
+    });
+  });
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') push();
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

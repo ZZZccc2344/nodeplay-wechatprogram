@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>NodePlay · 自由布局 + 拖拽 + 简单栈 演示</title>
+<style>
+  :root {
+    --bg: #F8FAFC;
+    --panel: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --muted: #64748B;
+    --accent: #0EA5E9;
+    --accent-deep: #0284C7;
+    --grid: #E2E8F0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 24px;
+  }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 12px; color: var(--text); }
+  .stage {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    max-width: 880px;
+  }
+  canvas {
+    display: block;
+    background: #F1F5F9;
+    border-radius: 8px;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas.dragging { cursor: grabbing; }
+  .toolbar { display: flex; gap: 8px; margin-top: 14px; }
+  button {
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent-deep);
+  }
+  button:hover { background: #F1F5F9; }
+  button.primary:hover { background: var(--accent-deep); }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  .legend .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .log {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    min-height: 18px;
+  }
+  code { background: #F1F5F9; padding: 1px 5px; border-radius: 3px; }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <h1>NodePlay · 自由布局 + 节点拖拽 + 简单栈</h1>
+    <canvas id="board" width="840" height="380"></canvas>
+    <div class="toolbar">
+      <button class="primary" data-action="push">Push 入栈</button>
+      <button data-action="pop">Pop 出栈</button>
+      <button data-action="reset">重置</button>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#0EA5E9"></span>普通节点</span>
+      <span><span class="dot" style="background:#0284C7"></span>栈顶 / 高亮</span>
+      <span style="color:#94A3B8">拖动节点可自由移动（不局限于一行）</span>
+    </div>
+    <div class="log" id="log">就绪 · 拖动节点、push/pop 操作</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ─── 调色板（与 mini-project 保持一致：light blue / white）────────
+  const COLOR = {
+    nodeFill:         '#0EA5E9',
+    nodeFillHi:       '#0284C7',
+    nodeStroke:       '#FFFFFF',
+    text:             '#FFFFFF',
+    edge:             '#94A3B8',
+    pointer:          '#0284C7',
+    grid:             '#E2E8F0'
+  };
+  const R = 26;            // 节点半径
+  const STACK_X = 220;     // 入栈时新节点的默认 x
+  const STACK_BASE_Y = 340;// 入栈时新节点的默认 y（向上生长）
+  const STACK_GAP = 70;    // 节点之间的纵向间距
+
+  // ─── 数据模型（state = 唯一真相）──────────────────────────
+  // node:    { id, label, x, y, role, highlight }
+  // edge:    { from, to }                 // 可选，演示栈不画边
+  // pointer: { [name]: nodeId }
+  function freshState() {
+    return {
+      nodes: [
+        { id: 'n0', label: 'A', x: STACK_X, y: STACK_BASE_Y - 2*STACK_GAP, role: 'data', highlight: false },
+        { id: 'n1', label: 'B', x: STACK_X, y: STACK_BASE_Y -   STACK_GAP, role: 'data', highlight: false },
+        { id: 'n2', label: 'C', x: STACK_X, y: STACK_BASE_Y,                role: 'data', highlight: true  }
+      ],
+      edges: [],
+      pointers: { top: 'n2' }
+    };
+  }
+  let state = freshState();
+
+  // ─── 渲染指令生成器（pure function：state → 指令数组）────────
+  function renderInstructions(s) {
+    const out = [];
+    // 边（先画，被节点覆盖）
+    for (const e of s.edges) {
+      const a = s.nodes.find(n => n.id === e.from);
+      const b = s.nodes.find(n => n.id === e.to);
+      if (a && b && a !== b) {
+        out.push({ type: 'arrow', x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      }
+    }
+    // 节点
+    for (const n of s.nodes) {
+      out.push({
+        type: 'circle',
+        x: n.x, y: n.y, r: R,
+        fill: n.highlight ? COLOR.nodeFillHi : COLOR.nodeFill,
+        label: n.label
+      });
+    }
+    // 指针
+    for (const name in s.pointers) {
+      const target = s.nodes.find(n => n.id === s.pointers[name]);
+      if (target) out.push({ type: 'pointer', x: target.x, y: target.y, name });
+    }
+    return out;
+  }
+
+  // ─── 绘制层（消费指令）───────────────────────────────
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  function paint() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+    for (const inst of renderInstructions(state)) {
+      switch (inst.type) {
+        case 'arrow':   drawArrow(inst.x1, inst.y1, inst.x2, inst.y2); break;
+        case 'circle':  drawNode(inst.x, inst.y, inst.r, inst.fill, inst.label); break;
+        case 'pointer': drawPointer(inst.x, inst.y, inst.name); break;
+      }
+    }
+  }
+  function drawGrid() {
+    ctx.strokeStyle = COLOR.grid;
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= canvas.width;  x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+    for (let y = 0; y <= canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+  }
+  function drawNode(x, y, r, fill, label) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = COLOR.nodeStroke;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = COLOR.text;
+    ctx.font = 'bold 14px -apple-system, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(label), x, y);
+  }
+  function drawArrow(x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len === 0) return;
+    const ux = dx / len, uy = dy / len;
+    const sx = x1 + ux * R, sy = y1 + uy * R;
+    const ex = x2 - ux * R, ey = y2 - uy * R;
+    ctx.strokeStyle = COLOR.edge;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    const ah = 8, ang = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - ah * Math.cos(ang - Math.PI/6), ey - ah * Math.sin(ang - Math.PI/6));
+    ctx.lineTo(ex - ah * Math.cos(ang + Math.PI/6), ey - ah * Math.sin(ang + Math.PI/6));
+    ctx.closePath();
+    ctx.fillStyle = COLOR.edge;
+    ctx.fill();
+  }
+  function drawPointer(x, y, name) {
+    // 节点正上方：圆角胶囊 + 向下小箭头
+    const px = x, py = y - R - 24;
+    const w = 38, h = 18;
+    ctx.fillStyle = COLOR.pointer;
+    roundRect(px - w/2, py - h/2, w, h, 4);
+    ctx.fill();
+    ctx.fillStyle = COLOR.text;
+    ctx.font = 'bold 10px -apple-system, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name, px, py);
+    // 向下小三角
+    ctx.beginPath();
+    ctx.moveTo(px - 4, py + h/2);
+    ctx.lineTo(px + 4, py + h/2);
+    ctx.lineTo(px, py + h/2 + 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function roundRect(x, y, w, h, rad) {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y,     x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x,     y + h, rad);
+    ctx.arcTo(x,     y + h, x,     y,     rad);
+    ctx.arcTo(x,     y,     x + w, y,     rad);
+    ctx.closePath();
+  }
+
+  // ─── 命中测试（圆形区域）──────────────────────────────
+  function hitTest(px, py) {
+    // 后画的在上层 → 倒序遍历
+    for (let i = state.nodes.length - 1; i >= 0; i--) {
+      const n = state.nodes[i];
+      const dx = px - n.x, dy = py - n.y;
+      if (dx*dx + dy*dy <= R*R) return n;
+    }
+    return null;
+  }
+
+  // ─── 拖拽（mouse + touch 合一）──────────────────────────
+  let drag = null;
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+  function onDown(e) {
+    e.preventDefault();
+    const { x, y } = getPos(e);
+    const n = hitTest(x, y);
+    if (n) {
+      drag = { node: n, dx: x - n.x, dy: y - n.y };
+      canvas.classList.add('dragging');
+    }
+  }
+  function onMove(e) {
+    if (!drag) return;
+    e.preventDefault();
+    const { x, y } = getPos(e);
+    drag.node.x = x - drag.dx;
+    drag.node.y = y - drag.dy;
+    paint();
+  }
+  function onUp() {
+    if (drag) { drag = null; canvas.classList.remove('dragging'); }
+  }
+  canvas.addEventListener('mousedown',  onDown);
+  window.addEventListener('mousemove',   onMove);
+  window.addEventListener('mouseup',     onUp);
+  canvas.addEventListener('touchstart',  onDown, { passive: false });
+  canvas.addEventListener('touchmove',   onMove, { passive: false });
+  canvas.addEventListener('touchend',    onUp);
+
+  // ─── 栈操作（push / pop / reset）────────────────────────
+  const logEl = document.getElementById('log');
+  const setLog = (msg) => { logEl.textContent = '> ' + msg; };
+  function nextLabel() {
+    return String.fromCharCode('A'.charCodeAt(0) + state.nodes.length);
+  }
+  function push() {
+    if (state.nodes.length >= 8) { setLog('栈满（演示上限 8 个）'); return; }
+    state.nodes.forEach(n => n.highlight = false);
+    const id = 'n' + state.nodes.length;
+    const newNode = {
+      id, label: nextLabel(),
+      x: STACK_X,
+      y: STACK_BASE_Y - state.nodes.length * STACK_GAP,
+      role: 'data', highlight: true
+    };
+    state.nodes.push(newNode);
+    state.pointers.top = id;
+    setLog(`push → 新节点 ${newNode.label} 入栈（top = ${newNode.label}）`);
+    paint();
+  }
+  function pop() {
+    if (state.nodes.length === 0) { setLog('栈空'); return; }
+    const top = state.nodes.pop();
+    if (state.nodes.length > 0) {
+      const newTop = state.nodes[state.nodes.length - 1];
+      newTop.highlight = true;
+      state.pointers.top = newTop.id;
+      setLog(`pop → 弹出 ${top.label}，新栈顶 ${newTop.label}`);
+    } else {
+      delete state.pointers.top;
+      setLog(`pop → 弹出 ${top.label}，栈空`);
+    }
+    paint();
+  }
+  function reset() {
+    state = freshState();
+    setLog('已重置');
+    paint();
+  }
+  document.querySelectorAll('button[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const a = btn.dataset.action;
+      if (a === 'push') push();
+      else if (a === 'pop') pop();
+      else if (a === 'reset') reset();
+    });
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

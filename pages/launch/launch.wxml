@@ -1,0 +1,15 @@
+<view class="launch-page" catchtouchmove="noop">
+  <canvas
+    id="launchCanvas"
+    type="2d"
+    class="launch-canvas"
+    catchtouchstart="onTouchStart"
+    catchtouchmove="onTouchMove"
+    catchtouchend="onTouchEnd"
+    catchtouchcancel="onTouchEnd"
+  ></canvas>
+
+  <view class="sr-only" aria-live="polite">
+    向上滑动中间节点，使三个节点连接成 NodePlay 图标，即可进入主界面。
+  </view>
+</view>

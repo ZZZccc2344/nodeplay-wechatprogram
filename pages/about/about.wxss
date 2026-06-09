@@ -1,0 +1,165 @@
+/**pages/about/about.wxss**/
+/*
+ * 主题色取自 docs/invariants.md INV-1
+ * 关于页用浅蓝白单色调 + github-box 白卡 + 文字 slate-700/500
+ */
+.page {
+  min-height: 100vh;
+  width: 100vw;
+  background-color: #F8FAFC;
+  padding: 40rpx 40rpx 60rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.hero {
+  padding: 30rpx 0 40rpx;
+  border-bottom: 1rpx solid #E2E8F0;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Courier New", monospace;
+}
+
+.logo-bracket {
+  font-size: 56rpx;
+  color: #94A3B8;
+  font-weight: 300;
+}
+
+.logo-text {
+  font-size: 64rpx;
+  font-weight: 700;
+  color: #0284C7;
+  letter-spacing: 4rpx;
+  margin: 0 8rpx;
+}
+
+.tagline {
+  margin-top: 14rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #64748B;
+  letter-spacing: 4rpx;
+  font-family: "Courier New", monospace;
+}
+
+.section {
+  margin-top: 36rpx;
+}
+
+.section-title {
+  font-size: 24rpx;
+  color: #0284C7;
+  letter-spacing: 3rpx;
+  font-family: "Courier New", monospace;
+  font-weight: 700;
+  margin-bottom: 14rpx;
+  padding-left: 16rpx;
+  position: relative;
+}
+
+.section-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4rpx;
+  bottom: 4rpx;
+  width: 5rpx;
+  border-radius: 2rpx;
+  background: linear-gradient(180deg, #0EA5E9 0%, #0284C7 100%);
+}
+
+.section-body {
+  font-size: 28rpx;
+  line-height: 1.7;
+  color: #334155;
+  letter-spacing: 0.5rpx;
+}
+
+.feature-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 0;
+  font-size: 26rpx;
+  color: #334155;
+}
+
+.feature-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background-color: #0EA5E9;
+  margin-right: 18rpx;
+  box-shadow: 0 0 0 3rpx rgba(14, 165, 233, 0.18);
+  flex-shrink: 0;
+}
+
+.spacer {
+  flex: 1;
+  min-height: 40rpx;
+}
+
+.github-box {
+  background-color: #FFFFFF;
+  border: 1rpx solid #E2E8F0;
+  border-top: 3rpx solid #0EA5E9;
+  border-radius: 14rpx;
+  padding: 28rpx 28rpx;
+  margin-top: 40rpx;
+  box-shadow: 0 4rpx 14rpx rgba(14, 165, 233, 0.08);
+}
+
+.github-box--active {
+  background-color: #F0F9FF;
+  box-shadow: 0 2rpx 8rpx rgba(14, 165, 233, 0.12);
+}
+
+.gh-label {
+  font-size: 22rpx;
+  color: #0284C7;
+  letter-spacing: 2rpx;
+  font-family: "Courier New", monospace;
+  margin-bottom: 10rpx;
+}
+
+.gh-url {
+  font-size: 30rpx;
+  color: #334155;
+  font-family: "Courier New", monospace;
+  letter-spacing: 1rpx;
+  word-break: break-all;
+}
+
+.gh-hint {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #64748B;
+  letter-spacing: 1rpx;
+}
+
+.footer {
+  margin-top: 36rpx;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  font-size: 22rpx;
+  color: #94A3B8;
+  font-family: "Courier New", monospace;
+  letter-spacing: 1rpx;
+}
+
+.footer-sub {
+  font-size: 20rpx;
+  color: #CBD5E1;
+}

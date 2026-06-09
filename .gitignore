@@ -1,0 +1,25 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Dependencies
+node_modules/
+miniprogram_npm/
+
+# Build output
+dist/
+build/
+.tmp/
+.cache/
+
+# WeChat DevTools temp
+.temp/
+
+# Logs
+*.log
+
+# WeChat DevTools private config (contains developer / appid secrets)
+project.private.config.json
+
+# Claude Code local settings (per-machine, not for repo)
+.claude/settings.local.json

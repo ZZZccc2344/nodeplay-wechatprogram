@@ -1,0 +1,88 @@
+<!-- pages/sandbox/sandbox.wxml -->
+<view class="page">
+  <view class="hero">
+    <view class="hero-main">
+      <view class="eyebrow">SANDBOX · {{difficulty}}</view>
+      <view class="title">{{problemTitle}}</view>
+      <view class="summary">{{summary}}</view>
+    </view>
+    <view class="step-chip">
+      <text class="step-number">{{stepIndex}}</text>
+      <text class="step-total">/ {{totalSteps}}</text>
+    </view>
+  </view>
+
+  <view class="progress-wrap">
+    <view class="progress-track">
+      <view class="progress-bar" style="width: {{progress}}%;"></view>
+    </view>
+    <view class="status-row">
+      <text>{{statusText}}</text>
+      <text>{{healthText}}</text>
+    </view>
+  </view>
+
+  <view class="toolbar" wx:if="{{!isUnsupported}}">
+    <button class="tool-btn ghost" bindtap="onPrev" disabled="{{!canPrev}}">上一步</button>
+    <button class="tool-btn primary" bindtap="onStep" disabled="{{!canNext}}">{{canNext ? '单步执行' : '已完成'}}</button>
+    <button class="tool-btn ghost" bindtap="onReset">重置</button>
+    <button class="tool-btn ghost" bindtap="onTidy">整理布局</button>
+    <button class="tool-btn ghost" bindtap="onShuffle">局部打乱</button>
+  </view>
+
+  <scroll-view class="hint-strip" scroll-x="true" wx:if="{{!isUnsupported}}">
+    <view class="hint-pill main">{{hintText}}</view>
+    <view class="hint-pill" wx:for="{{visualActions}}" wx:key="key" data-key="{{item.key}}" bindtap="onActionTap">{{item.text}}</view>
+  </scroll-view>
+
+  <view class="canvas-wrap"
+        bindtouchstart="onCanvasDown"
+        bindtouchmove="onCanvasMove"
+        bindtouchend="onCanvasUp"
+        bindtouchcancel="onCanvasUp">
+    <canvas type="2d" id="nodeCanvas" class="node-canvas"></canvas>
+    <view class="empty" wx:if="{{isUnsupported}}">
+      <view class="empty-title">这个题目还没有沙盒</view>
+      <view class="empty-text">请从首页选择已开放的链表题，或把题目加入 sandbox 注册表。</view>
+    </view>
+  </view>
+
+  <scroll-view class="state-strip" scroll-x="true" wx:if="{{stateFacts.length > 0}}">
+    <view class="fact-chip {{item.kind}}" wx:for="{{stateFacts}}" wx:key="label">
+      <text class="fact-label">{{item.label}}</text>
+      <text class="fact-value">{{item.value}}</text>
+    </view>
+  </scroll-view>
+
+  <view class="console {{consoleExpanded ? 'expanded' : 'compact'}}">
+    <view class="console-head">
+      <view>
+        <view class="console-title">CONSOLE</view>
+        <view class="console-subtitle">操作 · 原因 · 代码 · 结果</view>
+      </view>
+      <view class="console-actions"><text class="console-meta">{{consoleLogs.length}} lines</text><button class="console-toggle" bindtap="onConsoleToggle">{{consoleExpanded ? '收起' : '展开'}}</button></view>
+    </view>
+    <view class="latest-card" wx:if="{{latestLog}}">
+      <text class="latest-label">LATEST</text>
+      <text class="latest-title">{{latestLog.title}}</text>
+    </view>
+    <scroll-view class="console-body" scroll-y="true" enable-flex="true" scroll-top="{{consoleScrollTop}}" scroll-into-view="{{lastLogId}}" scroll-with-animation="{{true}}" enhanced="true" show-scrollbar="{{true}}">
+      <view class="log-empty" wx:if="{{consoleLogs.length === 0}}">// 暂无输出，点击“单步执行”开始。</view>
+      <view class="log-line {{item.kind}}" wx:for="{{consoleLogs}}" wx:key="id" id="{{item.id}}">
+        <view class="log-badge">{{item.kind}}</view>
+        <view class="log-content">
+          <view class="log-title">{{index + 1}}. {{item.title}}</view>
+          <view class="log-section" wx:if="{{item.reason}}">
+            <text class="log-label">WHY</text>
+            <text class="log-detail">{{item.reason}}</text>
+          </view>
+          <view class="log-section" wx:if="{{item.effect}}">
+            <text class="log-label">EFFECT</text>
+            <text class="log-detail">{{item.effect}}</text>
+          </view>
+          <view class="log-code" wx:if="{{item.codeLine}}">{{item.codeLine}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
